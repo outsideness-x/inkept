@@ -2,20 +2,17 @@ import SwiftUI
 
 /// The pens along the bottom of a note: headings, emphasis, lists, code, formulas.
 struct NoteToolbar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let controller: LiveEditorController
     var onInsertTypst: (() -> Void)?
     var onInsertImage: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
-            InkLine(seed: 8_401, pen: .hairline)
-                .fill(Color.inkeptInk.opacity(0.2))
-                .allowsHitTesting(false)
-                .frame(height: 6)
-                .padding(.horizontal, 12)
+            Divider()
             HStack(spacing: 0) {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         tool("H", label: "insert.heading", shortcut: nil) { controller.apply(.heading) }
                         tool("B", label: "insert.bold", weight: 0.9, shortcut: "b") { controller.apply(.bold) }
                         tool("I", label: "insert.italic", slanted: true, shortcut: "i") { controller.apply(.italic) }
@@ -57,7 +54,7 @@ struct NoteToolbar: View {
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
+                        .frame(minHeight: 44)
                         .background {
                             InkBox(seed: 8_420, cornerRadius: 11, fill: .inkeptAccent, outline: .inkeptInk, pen: .fine, registration: CGSize(width: 1.2, height: 1.6))
                         }
@@ -76,9 +73,9 @@ struct NoteToolbar: View {
                 .padding(.trailing, 4)
                 #endif
             }
-            .animation(.spring(duration: 0.25, bounce: 0.3), value: controller.hasSelection)
+            .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.3), value: controller.hasSelection)
         }
-        .background { PaperBackground() }
+        .background { PaperBackground(tone: .inkeptCardPaper) }
     }
 
     private var separator: some View {
@@ -109,10 +106,8 @@ struct NoteToolbar: View {
                     }
                 }
                 .padding(.horizontal, glyph.count > 3 ? 8 : 2)
-                .frame(minWidth: 38, minHeight: 38)
-                .background {
-                    InkBox(seed: glyph.inkSeed, cornerRadius: 10, fill: .inkeptCardPaper, outline: .inkeptGraphite.opacity(0.8), pen: .hairline, registration: CGSize(width: 0.8, height: 1.1))
-                }
+                .frame(minWidth: 44, minHeight: 44)
+                .background { PaperPanel(cornerRadius: 10, wash: Color.inkeptInk.opacity(0.025)) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(InkPressStyle())
@@ -129,10 +124,8 @@ struct NoteToolbar: View {
     private func iconTool(_ kind: InkIconKind, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             InkIcon(kind: kind, color: .inkeptInk, size: 18)
-                .frame(width: 38, height: 38)
-                .background {
-                    InkBox(seed: kind.rawValue &* 97, cornerRadius: 10, fill: .inkeptCardPaper, outline: .inkeptGraphite.opacity(0.8), pen: .hairline, registration: CGSize(width: 0.8, height: 1.1))
-                }
+                .frame(width: 44, height: 44)
+                .background { PaperPanel(cornerRadius: 10, wash: Color.inkeptInk.opacity(0.025)) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(InkPressStyle())

@@ -9,14 +9,16 @@ struct NoteTimeline: View {
     var body: some View {
         let notes = folder.allNotes.sorted { $0.written > $1.written }
         let days = Self.days(of: notes)
-        VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 24) {
             NoteRhythm(notes: notes)
-            VStack(alignment: .leading, spacing: 0) {
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { PaperPanel() }
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(days, id: \.day) { entry in
                     TimelineDay(day: entry.day, notes: entry.notes, isLast: entry.day == days.last?.day, iconFor: icon(for:))
                 }
             }
-            .padding(.top, 26)
         }
     }
 
@@ -118,25 +120,25 @@ private struct TimelineEntry: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if !note.snippet.isEmpty {
-                    HandwrittenText(verbatim: note.snippet)
-                        .font(InkeptTypography.note)
+                    Text(verbatim: note.snippet)
+                        .font(.subheadline)
                         .foregroundStyle(Color.inkeptGraphite)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 HStack(spacing: 8) {
-                    HandwrittenText(verbatim: note.written.formatted(date: .omitted, time: .shortened))
+                    Text(verbatim: note.written.formatted(date: .omitted, time: .shortened))
                     if !note.folderPath.isEmpty {
-                        HandwrittenText(verbatim: note.folderPath.replacingOccurrences(of: "/", with: " / "))
+                        Text(verbatim: note.folderPath.replacingOccurrences(of: "/", with: " / "))
                             .lineLimit(1)
                     }
                 }
-                .font(InkeptTypography.caption)
-                .foregroundStyle(Color.inkeptGraphite.opacity(0.85))
+                .font(.caption)
+                .foregroundStyle(Color.inkeptGraphite)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -159,8 +161,8 @@ struct NoteRhythm: View {
         let months = Self.monthLabels(for: columns, calendar: calendar)
         let total = columns.joined().compactMap { $0 }.reduce(0) { $0 + (counts[$1] ?? 0) }
         VStack(alignment: .leading, spacing: 10) {
-            HandwrittenText("notes.timeline.rhythm \(total)")
-                .font(InkeptTypography.note)
+            Text("notes.timeline.rhythm \(total)")
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.inkeptGraphite)
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .trailing, spacing: Self.gap) {
@@ -188,26 +190,19 @@ struct NoteRhythm: View {
     }
 
     private func label(_ text: String) -> some View {
-        HandwrittenText(verbatim: text)
-            .font(.custom("Neucha", fixedSize: 12.5))
+        Text(verbatim: text)
+            .font(.system(size: 10, weight: .medium))
             .foregroundStyle(Color.inkeptGraphite)
     }
 
     @ViewBuilder
     private func square(for day: Date?, count: Int) -> some View {
-        let seed = day.map { Int($0.timeIntervalSinceReferenceDate / 86_400) } ?? 0
+        let shape = RoundedRectangle(cornerRadius: 3)
         ZStack {
             if let day {
-                if count > 0 {
-                    InkPatch(seed: seed, cornerRadius: 3)
-                        .fill(Color.inkeptAccent.opacity(min(0.3 + Double(count) * 0.22, 0.95)))
-                } else {
-                    InkPatch(seed: seed, cornerRadius: 3)
-                        .fill(Color.inkeptInk.opacity(0.06))
-                }
+                shape.fill(count > 0 ? Color.inkeptAccent.opacity(min(0.3 + Double(count) * 0.22, 0.95)) : Color.inkeptInk.opacity(0.075))
                 if Calendar.current.isDateInToday(day) {
-                    InkRoundedRect(seed: seed, cornerRadius: 3, pen: .hairline)
-                        .fill(Color.inkeptInk)
+                    shape.strokeBorder(Color.inkeptInk, lineWidth: 1)
                 }
             }
         }

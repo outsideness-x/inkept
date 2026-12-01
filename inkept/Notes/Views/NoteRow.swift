@@ -2,46 +2,41 @@ import SwiftUI
 
 /// A sheet torn from a notebook: ruled, with the red margin down the left. Notes are pages; cards are index cards.
 struct NotePageSurface<Content: View>: View {
-    let seed: Int
     private let content: Content
 
-    init(seed: Int, @ViewBuilder content: () -> Content) {
-        self.seed = seed
+    init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 34)
+            .padding(.leading, 31)
             .padding(.trailing, 18)
             .padding(.vertical, 15)
             .background {
-                ZStack(alignment: .topLeading) {
-                    InkBox(
-                        seed: seed,
-                        cornerRadius: 6,
-                        fill: .inkeptCardPaper,
-                        outline: .inkeptInk.opacity(0.85),
-                        pen: .fine,
-                        registration: CGSize(width: 0.9, height: 1.2)
-                    )
-                    GeometryReader { proxy in
-                        let rules = Int((proxy.size.height - 12) / 22)
-                        ForEach(0..<max(rules, 0), id: \.self) { index in
-                            InkLine(seed: seed &+ 40 &+ index, pen: .hairline)
-                                .fill(Color.inkeptGraphite.opacity(0.13))
-                                .frame(width: proxy.size.width - 30, height: 4)
-                                .offset(x: 22, y: 26 + CGFloat(index) * 22)
-                        }
-                        InkLine(seed: seed &+ 7, pen: .hairline, vertical: true)
-                            .fill(Color.inkeptAccent.opacity(0.55))
-                            .frame(width: 4, height: proxy.size.height - 6)
-                            .offset(x: 20, y: 3)
-                    }
+                PaperPanel(cornerRadius: 12)
+                    .overlay { rules }
                     .allowsHitTesting(false)
-                }
             }
+    }
+
+    private var rules: some View {
+        Canvas { context, size in
+            guard size.width > 38, size.height > 18 else { return }
+            var lines = Path()
+            for y in stride(from: 27.0, to: size.height - 7, by: 22) {
+                lines.move(to: CGPoint(x: 19, y: y))
+                lines.addLine(to: CGPoint(x: size.width - 9, y: y))
+            }
+            context.stroke(lines, with: .color(Color.inkeptGraphite.opacity(0.13)), lineWidth: 0.6)
+            let margin = Path { path in
+                path.move(to: CGPoint(x: 19, y: 7))
+                path.addLine(to: CGPoint(x: 19, y: size.height - 7))
+            }
+            context.stroke(margin, with: .color(Color.inkeptAccent.opacity(0.42)), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -53,7 +48,7 @@ struct NoteRow: View {
     var folderIcon: String?
 
     var body: some View {
-        NotePageSurface(seed: note.path.inkSeed) {
+        NotePageSurface {
             VStack(alignment: .leading, spacing: 5) {
                 if showsFolder, !note.folderPath.isEmpty {
                     HStack(spacing: 6) {
@@ -72,23 +67,24 @@ struct NoteRow: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if !note.snippet.isEmpty {
-                    HandwrittenText(verbatim: note.snippet)
-                        .font(InkeptTypography.note)
+                    Text(verbatim: note.snippet)
+                        .font(.subheadline)
                         .foregroundStyle(Color.inkeptGraphite)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
-                HStack(spacing: 10) {
-                    HandwrittenText(verbatim: note.isDownloaded ? InkeptFormatters.noteDate(note.modified) : String(localized: "notes.downloading"))
-                        .foregroundStyle(Color.inkeptGraphite.opacity(0.85))
+                FlowLayout(spacing: 7, lineSpacing: 4) {
+                    Text(verbatim: note.isDownloaded ? InkeptFormatters.noteDate(note.modified) : String(localized: "notes.downloading"))
+                        .foregroundStyle(Color.inkeptGraphite)
                     ForEach(note.tags.prefix(3), id: \.self) { tag in
-                        HandwrittenText(verbatim: "#\(tag)")
+                        Text(verbatim: "#\(tag)")
                             .foregroundStyle(Color.inkeptAccent)
                             .lineLimit(1)
+                            .truncationMode(.tail)
                     }
                 }
-                .font(InkeptTypography.caption)
-                .padding(.top, 1)
+                .font(.caption)
+                .padding(.top, 4)
             }
         }
         .contentShape(Rectangle())
@@ -146,16 +142,15 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for row in arrange(subviews, width: bounds.width) {
             var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
-                x += size.width + spacing
+            for item in row.items {
+                subviews[item.index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
             }
         }
     }
 
     private struct Row {
-        var indices: [Int] = []
+        var items: [(index: Int, size: CGSize)] = []
         var y: CGFloat = 0
         var width: CGFloat = 0
         var height: CGFloat = 0
@@ -165,17 +160,21 @@ struct FlowLayout: Layout {
         var rows: [Row] = []
         var current = Row()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if needed > width, !current.indices.isEmpty {
+            var size = subviews[index].sizeThatFits(.unspecified)
+            if size.width > width {
+                size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+                size.width = min(size.width, width)
+            }
+            let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > width, !current.items.isEmpty {
                 rows.append(current)
                 current = Row(y: current.y + current.height + lineSpacing)
             }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.width = current.items.isEmpty ? size.width : current.width + spacing + size.width
             current.height = max(current.height, size.height)
-            current.indices.append(index)
+            current.items.append((index, size))
         }
-        if !current.indices.isEmpty { rows.append(current) }
+        if !current.items.isEmpty { rows.append(current) }
         return rows
     }
 }

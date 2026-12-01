@@ -70,6 +70,15 @@ struct NoteGraphView: View {
             #endif
             .onChange(of: proxy.size, initial: true) { _, size in model.resize(to: size) }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("notes.graph.label \(model.graph.nodes.filter { $0.kind == .note }.count)"))
+        .accessibilityChildren {
+            ForEach(accessibleNodes) { node in
+                Button { open(node) } label: {
+                    Text(verbatim: node.title)
+                }
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if isFolderMap {
                 controls
@@ -85,15 +94,6 @@ struct NoteGraphView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.18), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("notes.graph.label \(model.graph.nodes.filter { $0.kind == .note }.count)"))
-        .accessibilityChildren {
-            ForEach(accessibleNodes) { node in
-                Button { open(node) } label: {
-                    Text(verbatim: node.title)
-                }
-            }
-        }
         .onAppear {
             model.reduceMotion = reduceMotion
             model.margin = isFolderMap ? 40 : 26
@@ -178,20 +178,10 @@ struct NoteGraphView: View {
                     .presentationCompactAdaptation(.popover)
                 }
         }
-        .padding(.horizontal, 1)
-        .frame(height: 40)
-        .background {
-            InkBox(
-                seed: 9_420,
-                cornerRadius: 13,
-                fill: .inkeptCardPaper,
-                outline: .inkeptInk.opacity(0.4),
-                pen: .hairline,
-                registration: CGSize(width: 0.6, height: 1)
-            )
-        }
-        .padding(.top, 2)
-        .padding(.trailing, 14)
+        .padding(.horizontal, 3)
+        .frame(height: 44)
+        .background { PaperPanel(cornerRadius: 12) }
+        .padding(8)
     }
 
     private var showsZoomButtons: Bool {

@@ -52,9 +52,17 @@ struct FolderView: View {
                 NoteGraphView(scope: .folder(path)) { route in
                     appState.notesPath.append(route)
                 }
+                .background {
+                    PaperPanel(cornerRadius: 18)
+                        .overlay { GraphPaperDots().clipShape(RoundedRectangle(cornerRadius: 18)) }
+                        .allowsHitTesting(false)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         heading
                         if let folder {
                             if folder.totalNoteCount > 0 {
@@ -67,7 +75,7 @@ struct FolderView: View {
                                 board(folder)
                             case .timeline:
                                 NoteTimeline(folder: folder)
-                                    .padding(.top, 14)
+                                    .padding(.top, 18)
                             }
                         }
                     }
@@ -188,42 +196,42 @@ struct FolderView: View {
         }
     }
 
-    /// List, board, graph or timeline: circled like any other choice.
     private var modePicker: some View {
         InkChoiceRow(
             selection: $mode,
-            options: NotesViewMode.allCases.map { .init(value: $0, title: Text($0.title)) },
+            options: NotesViewMode.allCases.map { .init(value: $0, title: Text($0.title), symbol: $0.symbol) },
             seed: 8_700
         )
-        .frame(maxWidth: 460, alignment: .leading)
-        .padding(.horizontal, -6)
-        .padding(.top, isTabRoot ? 0 : 4)
+        .frame(maxWidth: 500, alignment: .leading)
+        .padding(.top, 15)
     }
 
     private func board(_ folder: VaultFolder) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HandwrittenText("count.notes \(folder.totalNoteCount)")
-                .font(InkeptTypography.note)
+            Text("count.notes \(folder.totalNoteCount)")
+                .font(.subheadline)
                 .foregroundStyle(Color.inkeptGraphite)
             NoteBoard(folder: folder)
-                .padding(.top, 22)
+                .padding(.top, 16)
         }
+        .padding(.top, 18)
     }
 
     private var rootHeader: some View {
-        HStack(alignment: .center, spacing: 0) {
+        HStack(alignment: .center, spacing: 1) {
             ScreenTitle(title: String(localized: "section.notes"))
-            Spacer()
+            Spacer(minLength: 4)
             NavigationLink(value: NotesRoute.tag("")) {
-                InkIcon(kind: .search, size: 23)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                InkToolbarIcon(kind: .search)
             }
             .buttonStyle(InkPressStyle())
             .accessibilityLabel(Text("search"))
-            InkIconButton(kind: .more, label: "actions") { showActions = true }
+            Button { showActions = true } label: {
+                InkToolbarIcon(kind: .more)
+            }
+            .buttonStyle(InkPressStyle())
+            .accessibilityLabel(Text("actions"))
         }
-        .padding(.trailing, -10)
     }
 
     @ViewBuilder
@@ -247,10 +255,10 @@ struct FolderView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 48)
         } else {
-            HandwrittenText("count.notes \(total)")
-                .font(InkeptTypography.note)
+            Text("count.notes \(total)")
+                .font(.subheadline)
                 .foregroundStyle(Color.inkeptGraphite)
-                .padding(.top, isTabRoot ? 2 : 14)
+                .padding(.top, 18)
 
             if isTabRoot, !vault.tags.isEmpty {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
@@ -265,9 +273,8 @@ struct FolderView: View {
             }
 
             if !folder.folders.isEmpty {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(folder.folders.enumerated()), id: \.element.id) { index, child in
-                        if index > 0 { InkDivider(seed: child.path.inkSeed) }
+                LazyVStack(spacing: 8) {
+                    ForEach(folder.folders) { child in
                         HStack(spacing: 0) {
                             NavigationLink(value: NotesRoute.folder(child.path)) {
                                 FolderRow(folder: child)
@@ -276,8 +283,10 @@ struct FolderView: View {
                             InkIconButton(kind: .more, label: "actions", color: .inkeptGraphite, size: 20) {
                                 manageFolder = child
                             }
-                            .padding(.trailing, -10)
+                            .padding(.trailing, 2)
                         }
+                        .padding(.leading, 12)
+                        .background { PaperPanel(cornerRadius: 14) }
                         .inkeptContextMenu(folderActions(for: child))
                     }
                 }
@@ -344,6 +353,32 @@ struct FolderView: View {
     private func replaceRoute(with route: NotesRoute) {
         if let index = appState.notesPath.lastIndex(of: .folder(path)) {
             appState.notesPath[index] = route
+        }
+    }
+}
+
+private struct GraphPaperDots: View {
+    var body: some View {
+        Canvas { context, size in
+            var dots = Path()
+            for x in stride(from: 12.0, to: size.width, by: 18) {
+                for y in stride(from: 12.0, to: size.height, by: 18) {
+                    dots.addEllipse(in: CGRect(x: x, y: y, width: 1.5, height: 1.5))
+                }
+            }
+            context.fill(dots, with: .color(Color.inkeptGraphite.opacity(0.20)))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private extension NotesViewMode {
+    var symbol: String {
+        switch self {
+        case .list: "list.bullet"
+        case .board: "square.grid.2x2"
+        case .graph: "point.3.connected.trianglepath.dotted"
+        case .timeline: "calendar"
         }
     }
 }

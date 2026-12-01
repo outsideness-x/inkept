@@ -9,7 +9,7 @@ struct NoteBoard: View {
     var perSection = 12
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 34) {
+        LazyVStack(alignment: .leading, spacing: 30) {
             if !folder.notes.isEmpty {
                 NoteBoardPages(notes: folder.notes)
             }
@@ -82,7 +82,7 @@ private struct NoteBoardPages: View {
     let notes: [NoteSummary]
 
     var body: some View {
-        MasonryLayout(minColumnWidth: 158, spacing: 14) {
+        MasonryLayout(minColumnWidth: 158, spacing: 15) {
             ForEach(notes) { note in
                 NavigationLink(value: NotesRoute.note(note.path)) {
                     NoteCard(note: note)
@@ -142,6 +142,8 @@ struct NoteCard: View {
         VStack(alignment: .leading, spacing: 8) {
             if let cover = note.cover, note.isDownloaded {
                 NoteCoverView(cover: cover, notePath: note.path, modified: note.modified)
+                    .frame(minHeight: 52)
+                    .background(Color.inkeptInk.opacity(0.045), in: RoundedRectangle(cornerRadius: 7))
             }
             HandwrittenText(verbatim: note.title, weight: 0.4)
                 .font(InkeptTypography.display(20, relativeTo: .headline))
@@ -150,22 +152,22 @@ struct NoteCard: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             if !note.excerpt.isEmpty {
-                HandwrittenText(verbatim: note.excerpt)
-                    .font(InkeptTypography.display(15.5, relativeTo: .subheadline))
+                Text(verbatim: note.excerpt)
+                    .font(.footnote)
                     .foregroundStyle(Color.inkeptGraphite)
                     .lineLimit(note.cover == nil ? 8 : 4)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
-                HandwrittenText(verbatim: note.isDownloaded ? InkeptFormatters.noteDate(note.modified) : String(localized: "notes.downloading"))
-                    .foregroundStyle(Color.inkeptGraphite.opacity(0.85))
+                Text(verbatim: note.isDownloaded ? InkeptFormatters.noteDate(note.modified) : String(localized: "notes.downloading"))
+                    .foregroundStyle(Color.inkeptGraphite)
                 ForEach(note.tags.prefix(2), id: \.self) { tag in
-                    HandwrittenText(verbatim: "#\(tag)")
+                    Text(verbatim: "#\(tag)")
                         .foregroundStyle(Color.inkeptAccent)
                 }
             }
-            .font(InkeptTypography.caption)
+            .font(.caption2)
             .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,19 +175,12 @@ struct NoteCard: View {
         .padding(.top, 18)
         .padding(.bottom, 14)
         .background {
-            InkBox(
-                seed: note.path.inkSeed,
-                cornerRadius: 5,
-                fill: .inkeptCardPaper,
-                outline: .inkeptInk.opacity(0.8),
-                pen: .fine,
-                registration: CGSize(width: 0.9, height: 1.2)
-            )
+            PaperPanel(cornerRadius: 11)
         }
         .overlay(alignment: .top) {
             // A strip of tape holding the page up.
             InkPatch(seed: note.path.inkSeed ^ 0x7A9E, cornerRadius: 2)
-                .fill(InkPencil.yellow.color.opacity(0.42))
+                .fill(InkPencil.yellow.color.opacity(0.34))
                 .frame(width: 46, height: 15)
                 .rotationEffect(.degrees(tilt * -3))
                 .offset(y: -6)

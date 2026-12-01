@@ -50,7 +50,9 @@ struct NoteView: View {
         VStack(spacing: 0) {
             InkeptNavigationHeader(backTitle: folderTitle) {
                 HStack(spacing: 0) {
-                    InkIconButton(kind: .links, label: "notes.links") { showsLinks.wrappedValue.toggle() }
+                    InkIconButton(kind: .links, label: "notes.links", color: showsLinks.wrappedValue ? .inkeptAccent : .inkeptInk) {
+                        showsLinks.wrappedValue.toggle()
+                    }
                     InkIconButton(kind: .typeface, label: "notes.font") { showFonts = true }
                     InkIconButton(kind: .more, label: "actions") { showActions = true }
                 }
@@ -72,7 +74,6 @@ struct NoteView: View {
                         tags: document.frontMatter.tags,
                         inlineTags: NoteText.inlineTags(in: controller.text),
                         font: controller.font,
-                        folder: VaultPath.parent(of: path),
                         onCommitTitle: commitTitle,
                         onEditTags: { showTags = true },
                         onFinishTitle: { controller.host?.hostFocus() }
@@ -420,7 +421,6 @@ struct NoteHeader: View {
     let tags: [String]
     let inlineTags: [String]
     let font: NoteFont
-    let folder: String
     let onCommitTitle: () -> Void
     let onEditTags: () -> Void
     let onFinishTitle: () -> Void
@@ -428,8 +428,8 @@ struct NoteHeader: View {
     @FocusState private var titleFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 TextField("notes.title.placeholder", text: $title, axis: .vertical)
                     .font(titleFont)
                     .foregroundStyle(Color.inkeptInk)
@@ -448,7 +448,7 @@ struct NoteHeader: View {
                     // Moving the cursor into the note ends the title; unfocusing the field as well would race
                     // it and, on the Mac, leave nothing focused at all.
                     .onSubmit(onFinishTitle)
-                TitleSwash(seed: title.inkSeed)
+                TitleSwash(seed: 8_313, width: 65)
             }
 
             let shownTags = FrontMatter.cleaned(tags + inlineTags)
@@ -461,18 +461,19 @@ struct NoteHeader: View {
                     HStack(spacing: 4) {
                         InkIcon(kind: .plus, color: .inkeptGraphite, size: 13)
                         HandwrittenText(shownTags.isEmpty ? "notes.tags.add" : "notes.tags.edit")
-                            .font(InkeptTypography.note)
+                            .font(InkeptTypography.caption)
                             .foregroundStyle(Color.inkeptGraphite)
                     }
                     .padding(.vertical, 5)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 8)
+                    .background { PaperPanel(cornerRadius: 8) }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(InkPressStyle())
             }
         }
-        .padding(.top, 6)
-        .padding(.bottom, 6)
+        .padding(.top, 7)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
