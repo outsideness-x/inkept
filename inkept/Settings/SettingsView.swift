@@ -33,34 +33,32 @@ struct SettingsView: View {
                 }
             }
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HandwrittenText("settings", weight: 0.7)
-                            .font(InkeptTypography.pageTitle)
-                            .foregroundStyle(Color.inkeptInk)
-                            .accessibilityAddTraits(.isHeader)
-                        TitleSwash(seed: 145)
+                LazyVStack(alignment: .leading, spacing: 26) {
+                    heading
+                    section("settings.study", icon: .card, color: .inkeptAccent) {
+                        studySettings
                     }
-                    section("settings.study") { studySettings }
-                        .padding(.top, 28)
-                    section("settings.appearance") { appearancePicker }
-                        .padding(.top, 38)
-                    section("settings.language") { languagePicker }
-                        .padding(.top, 38)
-                    section("settings.notes") { notesSettings }
-                        .padding(.top, 38)
-                    section("settings.data") { dataSettings }
-                        .padding(.top, 38)
-                    section("settings.about") {
-                        VStack(alignment: .leading, spacing: 14) {
+                    section("settings.appearance", icon: .picture, color: InkPencil.blue.color) {
+                        appearancePicker
+                    }
+                    section("settings.language", icon: .typeface, color: InkPencil.purple.color) {
+                        languagePicker
+                    }
+                    section("settings.notes", icon: .folder, color: InkPencil.brown.color) {
+                        notesSettings
+                    }
+                    section("settings.data", icon: .download, color: InkPencil.teal.color) {
+                        dataSettings
+                    }
+                    section("settings.about", icon: .info, color: InkPencil.blue.color) {
+                        VStack(alignment: .leading, spacing: 10) {
                             AboutCard()
                             AboutLinks()
                         }
                     }
-                    .padding(.top, 38)
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 10)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
                 .padding(.bottom, 44)
                 .inkeptReadableWidth()
             }
@@ -101,32 +99,60 @@ struct SettingsView: View {
         }
     }
 
+    private var heading: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                HandwrittenText("settings", weight: 0.7)
+                    .font(InkeptTypography.wordmark)
+                    .foregroundStyle(Color.inkeptInk)
+                    .accessibilityAddTraits(.isHeader)
+                TitleSwash(seed: 145, width: 66)
+            }
+            Spacer(minLength: 0)
+            InkIcon(kind: .settings, color: .inkeptAccent, size: 31)
+                .frame(width: 53, height: 53)
+                .background { PaperPanel(cornerRadius: 16, wash: Color.inkeptAccent.opacity(0.07)) }
+        }
+    }
+
     private func section<Content: View>(
         _ title: LocalizedStringKey,
+        icon: InkIconKind,
+        color: Color,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HandwrittenText(title, weight: 0.4)
-                .font(InkeptTypography.sectionTitle)
-                .foregroundStyle(Color.inkeptInk)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                InkIcon(kind: icon, color: color, size: 19)
+                    .frame(width: 32, height: 32)
+                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                HandwrittenText(title, weight: 0.4)
+                    .font(InkeptTypography.sectionTitle)
+                    .foregroundStyle(Color.inkeptInk)
+                    .accessibilityAddTraits(.isHeader)
+            }
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var studySettings: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                HandwrittenText("settings.retention")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("settings.retention")
                     .font(InkeptTypography.control)
                     .foregroundStyle(Color.inkeptInk)
-                Spacer()
-                HandwrittenText(verbatim: desiredRetention.formatted(.percent.precision(.fractionLength(0))), weight: 0.6)
-                    .font(InkeptTypography.display(26, relativeTo: .title3))
+                Spacer(minLength: 0)
+                Text(desiredRetention, format: .percent.precision(.fractionLength(0)))
+                    .font(.system(.title2, design: .rounded).weight(.medium))
                     .foregroundStyle(Color.inkeptAccent)
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.inkeptAccent.opacity(0.09), in: Capsule())
                     .contentTransition(.numericText())
                     .animation(.snappy, value: desiredRetention)
+                    .accessibilityHidden(true)
             }
             InkSlider(
                 value: $desiredRetention,
@@ -135,29 +161,34 @@ struct SettingsView: View {
                 accessibilityLabel: Text("settings.retention"),
                 marks: [0.90]
             )
-            HandwrittenText("settings.retention.help")
-                .font(InkeptTypography.note)
+            Text("settings.retention.help")
+                .font(.subheadline)
                 .foregroundStyle(Color.inkeptGraphite)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
             Button { showSRSExplanation = true } label: {
                 HStack(spacing: 8) {
-                    HandwrittenText("settings.srs.open")
+                    Text("settings.srs.open")
+                        .fixedSize(horizontal: false, vertical: true)
                     InkIcon(kind: .forward, color: .inkeptAccent, size: 17)
                 }
             }
             .buttonStyle(InkButtonStyle(kind: .quiet, seed: 144))
             .padding(.leading, -10)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
+        .background { PaperPanel(wash: Color.inkeptAccent.opacity(0.027)) }
     }
 
     private var appearancePicker: some View {
         InkChoiceRow(
             selection: $appearanceMode,
             options: [
-                .init(value: AppearanceMode.system.rawValue, title: Text("appearance.system")),
-                .init(value: AppearanceMode.light.rawValue, title: Text("appearance.light")),
-                .init(value: AppearanceMode.dark.rawValue, title: Text("appearance.dark")),
+                .init(value: AppearanceMode.system.rawValue, title: Text("appearance.system"), symbol: "circle.lefthalf.filled"),
+                .init(value: AppearanceMode.light.rawValue, title: Text("appearance.light"), symbol: "sun.max"),
+                .init(value: AppearanceMode.dark.rawValue, title: Text("appearance.dark"), symbol: "moon.stars"),
             ],
             seed: 380
         )
@@ -205,46 +236,43 @@ struct SettingsView: View {
     private var dataSettings: some View {
         VStack(spacing: 0) {
             dataRow("backup.export", note: "backup.export.note", icon: .upload, action: exportBackup)
-            InkDivider(seed: 112)
+            Divider().padding(.leading, 50)
             dataRow("backup.import", note: "backup.import.note", icon: .download) {
                 showImporter = true
             }
         }
+        .padding(.horizontal, 14)
+        .background { PaperPanel() }
     }
 
     private var notesSettings: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             folderRow
-            HandwrittenText(vault.location == nil ? "settings.folder.none.note" : "settings.folder.note")
-                .font(InkeptTypography.note)
+            Divider().padding(.leading, 50)
+            Text(vault.location == nil ? "settings.folder.none.note" : "settings.folder.note")
+                .font(.subheadline)
                 .foregroundStyle(Color.inkeptGraphite)
                 .fixedSize(horizontal: false, vertical: true)
             if case .failed(let message) = library?.status {
-                HandwrittenText(verbatim: message)
-                    .font(InkeptTypography.note)
+                Text(verbatim: message)
+                    .font(.subheadline)
                     .foregroundStyle(Color.inkeptAccent)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 14)
+        .background { PaperPanel() }
     }
 
     private var folderRow: some View {
         Button { showVaultSetup = true } label: {
-            HStack(alignment: .top, spacing: 14) {
-                InkIcon(kind: vault.location?.kind == .iCloud ? .cloud : .folder, color: .inkeptInk, size: 24)
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    HandwrittenText(verbatim: vaultTitle)
-                        .font(InkeptTypography.control)
-                        .foregroundStyle(Color.inkeptInk)
-                    HandwrittenText("settings.notes.change")
-                        .font(InkeptTypography.note)
-                        .foregroundStyle(Color.inkeptAccent)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            SettingsActionLabel(
+                title: Text(verbatim: vaultTitle),
+                detail: Text("settings.notes.change"),
+                icon: vault.location?.kind == .iCloud ? .cloud : .folder,
+                color: InkPencil.brown.color
+            )
         }
         .buttonStyle(InkRowStyle())
     }
@@ -265,22 +293,7 @@ struct SettingsView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
-                InkIcon(kind: icon, color: .inkeptInk, size: 22)
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    HandwrittenText(title)
-                        .font(InkeptTypography.control)
-                        .foregroundStyle(Color.inkeptInk)
-                    HandwrittenText(note)
-                        .font(InkeptTypography.note)
-                        .foregroundStyle(Color.inkeptGraphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            SettingsActionLabel(title: Text(title), detail: Text(note), icon: icon, color: InkPencil.teal.color)
         }
         .buttonStyle(InkRowStyle())
     }
@@ -322,50 +335,73 @@ struct SettingsView: View {
     }
 }
 
+private struct SettingsActionLabel: View {
+    let title: Text
+    let detail: Text
+    let icon: InkIconKind
+    let color: Color
+    var trailingIcon: InkIconKind = .forward
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            InkIcon(kind: icon, color: color, size: 21)
+                .frame(width: 38, height: 38)
+                .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 3) {
+                title
+                    .font(InkeptTypography.control)
+                    .foregroundStyle(Color.inkeptInk)
+                detail
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkeptGraphite)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            InkIcon(kind: trailingIcon, color: .inkeptGraphite, size: 16)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The colophon: what inkept is, and whose cards these are.
 private struct AboutCard: View {
     var body: some View {
-        FlashcardSurface(seed: 734, style: .regular) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center) {
-                    HandwrittenText("inkept", weight: 1)
-                        .font(InkeptTypography.display(40, relativeTo: .title))
+        VStack(alignment: .leading, spacing: 14) {
+            InkeptWordmark()
+            Text("about.tagline")
+                .font(InkeptTypography.body)
+                .foregroundStyle(Color.inkeptInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("about.openSource")
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.inkeptInk)
-                    Spacer()
-                    ForgetMeNot(colors: .inkept, size: 66, lineWeight: 1.4)
+                    Text(verbatim: versionText)
+                        .font(.caption)
+                        .foregroundStyle(Color.inkeptGraphite)
+                        .monospacedDigit()
                 }
-                HandwrittenText("about.tagline")
+                Spacer(minLength: 0)
+                HandwrittenText(verbatim: "MIT", weight: 0.6)
                     .font(InkeptTypography.body)
-                    .foregroundStyle(Color.inkeptInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                InkDashes(seed: 735)
-                    .fill(Color.inkeptGraphite.opacity(0.6))
-                    .allowsHitTesting(false)
-                    .frame(height: 6)
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HandwrittenText("about.openSource")
-                            .font(InkeptTypography.note)
-                            .foregroundStyle(Color.inkeptInk)
-                        HandwrittenText(verbatim: versionText)
-                            .font(InkeptTypography.caption)
-                            .foregroundStyle(Color.inkeptGraphite)
-                    }
-                    Spacer()
-                    HandwrittenText(verbatim: "MIT", weight: 0.8)
-                        .font(InkeptTypography.display(24, relativeTo: .title3))
-                        .foregroundStyle(Color.inkeptAccent)
-                        .inkCircled(seed: 738, inset: CGSize(width: -12, height: -6))
-                        .rotationEffect(.degrees(-4))
-                        .padding(.trailing, 10)
-                        .accessibilityLabel(Text("about.mit"))
-                }
-                HandwrittenText("about.ownership")
-                    .font(InkeptTypography.note)
-                    .foregroundStyle(Color.inkeptGraphite)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color.inkeptAccent)
+                    .inkCircled(seed: 738, inset: CGSize(width: -12, height: -6))
+                    .rotationEffect(.degrees(-5))
+                    .padding(.trailing, 10)
+                    .accessibilityLabel(Text("about.mit"))
             }
+            Text("about.ownership")
+                .font(.subheadline)
+                .foregroundStyle(Color.inkeptGraphite)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(17)
+        .background { PaperPanel(wash: InkPencil.sky.color.opacity(0.10)) }
     }
 
     private var versionText: String {
@@ -380,35 +416,27 @@ private struct AboutCard: View {
 private struct AboutLinks: View {
     var body: some View {
         VStack(spacing: 0) {
-            row("about.privacy", note: "about.privacy.note", url: InkeptLinks.privacy)
-            InkDivider(seed: 741)
-            row("about.license", note: "about.license.note", url: InkeptLinks.license)
-            InkDivider(seed: 742)
-            row("about.source", note: "about.source.note", url: InkeptLinks.repository)
-            InkDivider(seed: 743)
-            row("about.acknowledgements", note: "about.acknowledgements.note", url: InkeptLinks.acknowledgements)
-            InkDivider(seed: 744)
-            row("about.support", note: "about.support.note", url: InkeptLinks.support)
+            row("about.privacy", note: "about.privacy.note", icon: .check, url: InkeptLinks.privacy)
+            divider
+            row("about.license", note: "about.license.note", icon: .card, url: InkeptLinks.license)
+            divider
+            row("about.source", note: "about.source.note", icon: .folder, url: InkeptLinks.repository)
+            divider
+            row("about.acknowledgements", note: "about.acknowledgements.note", icon: .links, url: InkeptLinks.acknowledgements)
+            divider
+            row("about.support", note: "about.support.note", icon: .info, url: InkeptLinks.support)
         }
+        .padding(.horizontal, 14)
+        .background { PaperPanel() }
     }
 
-    private func row(_ title: LocalizedStringKey, note: LocalizedStringKey, url: URL) -> some View {
+    private var divider: some View {
+        Divider().padding(.leading, 50)
+    }
+
+    private func row(_ title: LocalizedStringKey, note: LocalizedStringKey, icon: InkIconKind, url: URL) -> some View {
         Link(destination: url) {
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HandwrittenText(title)
-                        .font(InkeptTypography.control)
-                        .foregroundStyle(Color.inkeptInk)
-                    HandwrittenText(note)
-                        .font(InkeptTypography.note)
-                        .foregroundStyle(Color.inkeptGraphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                InkIcon(kind: .external, color: .inkeptGraphite, size: 17)
-            }
-            .padding(.vertical, 11)
-            .contentShape(Rectangle())
+            SettingsActionLabel(title: Text(title), detail: Text(note), icon: icon, color: InkPencil.blue.color, trailingIcon: .external)
         }
         .buttonStyle(InkRowStyle())
         .accessibilityHint(Text("about.opensInBrowser"))

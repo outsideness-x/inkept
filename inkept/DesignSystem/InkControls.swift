@@ -281,11 +281,14 @@ extension View {
 
 // MARK: - Choices
 
-/// A row of words; the chosen one is circled.
+/// A group of options with a paper tab for the current choice.
 struct InkChoiceRow<Value: Hashable>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     struct Option: Identifiable {
         let value: Value
         let title: Text
+        var symbol: String? = nil
         var id: Value { value }
     }
 
@@ -294,25 +297,48 @@ struct InkChoiceRow<Value: Hashable>: View {
     var seed: Int = 300
 
     var body: some View {
-        HStack(spacing: 0) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        layout {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 let chosen = option.value == selection
                 Button {
                     selection = option.value
                 } label: {
-                    HandwrittenText(text: option.title)
-                        .font(InkeptTypography.control)
-                        .foregroundStyle(chosen ? Color.inkeptInk : Color.inkeptGraphite)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .inkCircled(chosen, seed: seed &+ index &* 17)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .contentShape(Rectangle())
+                    VStack(spacing: 3) {
+                        if let symbol = option.symbol {
+                            Image(systemName: symbol)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(chosen ? Color.inkeptAccent : Color.inkeptGraphite)
+                                .accessibilityHidden(true)
+                        }
+                        option.title
+                            .font(InkeptTypography.body)
+                            .foregroundStyle(chosen ? Color.inkeptInk : Color.inkeptGraphite)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, minHeight: option.symbol == nil ? 44 : 56)
+                    .background {
+                        if chosen { PaperPanel(cornerRadius: 10) }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if chosen {
+                            InkLine(seed: seed &+ index &* 17, pen: .fine)
+                                .ink(.inkeptAccent.opacity(0.84))
+                                .frame(width: 19, height: 3)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InkPressStyle())
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
+        .padding(4)
+        .background(Color.inkeptInk.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
