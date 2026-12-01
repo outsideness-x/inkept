@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 // MARK: - Boxes and lines
 
@@ -368,15 +371,15 @@ struct InkSlider: View {
             .allowsHitTesting(false)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
+            #if os(iOS)
+            .gesture(InkSliderPan { setValue(at: $0, travel: travel) })
+            .gesture(SpatialTapGesture().onEnded { setValue(at: $0.location.x, travel: travel) })
+            #else
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { gesture in
-                        let fraction = min(max((gesture.location.x - knob / 2) / travel, 0), 1)
-                        let raw = range.lowerBound + Double(fraction) * (range.upperBound - range.lowerBound)
-                        let stepped = (raw / step).rounded() * step
-                        value = min(range.upperBound, max(range.lowerBound, stepped))
-                    }
+                    .onChanged { setValue(at: $0.location.x, travel: travel) }
             )
+            #endif
         }
         .frame(height: 44)
         .sensoryFeedback(.selection, trigger: value)
@@ -386,4 +389,53 @@ struct InkSlider: View {
                 .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
         }
     }
+
+    private func setValue(at x: CGFloat, travel: CGFloat) {
+        let fraction = min(max((x - knob / 2) / travel, 0), 1)
+        let raw = range.lowerBound + Double(fraction) * (range.upperBound - range.lowerBound)
+        let stepped = (raw / step).rounded() * step
+        let next = min(range.upperBound, max(range.lowerBound, stepped))
+        if value != next { value = next }
+    }
 }
+
+#if os(iOS)
+/// A vertical swipe on the track belongs to the enclosing scroll view.
+private struct InkSliderPan: UIGestureRecognizerRepresentable {
+    let update: (CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed, .ended: update(context.converter.localLocation.x)
+        default: break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            guard let scrollView = otherGestureRecognizer.view as? UIScrollView else { return false }
+            return otherGestureRecognizer === scrollView.panGestureRecognizer
+        }
+    }
+}
+#endif

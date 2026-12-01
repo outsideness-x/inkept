@@ -33,8 +33,14 @@ struct SettingsView: View {
                 }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ScreenTitle(title: String(localized: "settings"))
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HandwrittenText("settings", weight: 0.7)
+                            .font(InkeptTypography.pageTitle)
+                            .foregroundStyle(Color.inkeptInk)
+                            .accessibilityAddTraits(.isHeader)
+                        TitleSwash(seed: 145)
+                    }
                     section("settings.study") { studySettings }
                         .padding(.top, 28)
                     section("settings.appearance") { appearancePicker }
@@ -59,6 +65,7 @@ struct SettingsView: View {
                 .inkeptReadableWidth()
             }
         }
+        .environment(\.inkWobble, 0)
         .paperBackground()
         .inkeptHidesSystemBar()
         .fileExporter(

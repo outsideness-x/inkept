@@ -26,9 +26,12 @@ struct InkTextRenderer: TextRenderer, Animatable {
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        if progress >= 1, wobble == 0, weight == 0 {
+        if progress >= 1, wobble == 0 {
+            var second = context
+            second.translateBy(x: weight * 0.55, y: weight * 0.3)
             for line in layout {
                 context.draw(line)
+                if weight > 0 { second.draw(line) }
             }
             return
         }
@@ -90,8 +93,11 @@ struct HandwrittenText: View {
     }
 
     var body: some View {
-        content
-            .textRenderer(InkTextRenderer(progress: progress, wobble: wobble, weight: weight))
+        if progress >= 1, wobble == 0, weight == 0 {
+            content
+        } else {
+            content.textRenderer(InkTextRenderer(progress: progress, wobble: wobble, weight: weight))
+        }
     }
 }
 
