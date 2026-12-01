@@ -40,7 +40,7 @@ struct LibraryView: View {
                         actionTitle: "subject.make",
                         action: { showCreate = true }
                     )
-                    .padding(.top, 36)
+                    .padding(.top, 24)
                     // On a new device the library may be waiting in a folder already.
                     if vault.location == nil {
                         Button { showVaultSetup = true } label: {
@@ -49,15 +49,15 @@ struct LibraryView: View {
                         }
                         .buttonStyle(InkButtonStyle(kind: .quiet, seed: 146))
                         .frame(maxWidth: .infinity)
-                        .padding(.top, -24)
+                        .padding(.top, 8)
                     }
                 } else {
                     TimelineView(.everyMinute) { timeline in
                         today(at: timeline.date)
                     }
-                    .padding(.top, 2)
+                    .padding(.top, isSidebar ? 4 : 20)
                     subjectList
-                        .padding(.top, isSidebar ? 22 : 30)
+                        .padding(.top, isSidebar ? 20 : 24)
                     newSubjectButton
                         .padding(.top, 10)
                 }
@@ -166,49 +166,56 @@ struct LibraryView: View {
     }
 
     private var phoneHeader: some View {
-        HStack(alignment: .center, spacing: 0) {
-            HandwrittenText("inkept", weight: 1)
-                .font(InkeptTypography.wordmark)
-                .foregroundStyle(Color.inkeptInk)
-                .accessibilityAddTraits(.isHeader)
-                .inkWritesOn(duration: 0.55)
-            Spacer()
+        HStack(alignment: .center, spacing: 1) {
+            InkeptWordmark()
+            Spacer(minLength: 6)
             NavigationLink { SearchView() } label: {
-                InkIcon(kind: .search, size: 23)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                InkToolbarIcon(kind: .search)
             }
             .buttonStyle(InkPressStyle())
             .accessibilityLabel(Text("search"))
             NavigationLink { SettingsView() } label: {
-                InkIcon(kind: .settings, size: 24)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                InkToolbarIcon(kind: .settings)
             }
             .buttonStyle(InkPressStyle())
             .accessibilityLabel(Text("settings"))
         }
-        .padding(.trailing, -10)
     }
 
     @ViewBuilder
     private func today(at date: Date) -> some View {
         let due = cards.dueTodayCount(now: date)
         let fresh = cards.count { $0.state == .new }
-        Group {
-            if due > 0 {
-                HandwrittenText("home.dueToday \(due)")
-            } else if fresh > 0 {
-                HandwrittenText("home.newReady \(fresh)")
-            } else if let next = cards.map(\.due).filter({ $0 > date }).min() {
-                HandwrittenText("home.caughtUp \(next.formatted(.relative(presentation: .named)))")
-            } else {
-                HandwrittenText("home.noCards")
-            }
+        let status: Text = if due > 0 {
+            Text("home.dueToday \(due)")
+        } else if fresh > 0 {
+            Text("home.newReady \(fresh)")
+        } else if let next = cards.lazy.map(\.due).filter({ $0 > date }).min() {
+            Text("home.caughtUp \(next.formatted(.relative(presentation: .named)))")
+        } else {
+            Text("home.noCards")
         }
-        .font(isSidebar ? InkeptTypography.note : InkeptTypography.body)
-        .foregroundStyle(Color.inkeptGraphite)
-        .fixedSize(horizontal: false, vertical: true)
+        if isSidebar {
+            status
+                .font(InkeptTypography.note)
+                .foregroundStyle(Color.inkeptGraphite)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            let accent = due > 0 || fresh > 0 ? Color.inkeptAccent : InkPencil.blue.color
+            HStack(spacing: 14) {
+                HandwrittenText(text: status, weight: 0.4)
+                    .font(InkeptTypography.display(27, relativeTo: .title3))
+                    .foregroundStyle(Color.inkeptInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                StackedCardsDoodle(accent: accent, width: 54)
+                    .frame(width: 64, height: 64)
+                    .background(accent.opacity(0.12), in: Circle())
+            }
+            .padding(.horizontal, 17)
+            .padding(.vertical, 13)
+            .background { PaperPanel(wash: accent.opacity(0.045)) }
+        }
     }
 
     @ViewBuilder
@@ -231,7 +238,7 @@ struct LibraryView: View {
                         .padding(.leading, 14)
                         .padding(.trailing, 40)
                     }
-                    .buttonStyle(SidebarRowStyle(isSelected: isSelected, seed: subject.id.inkSeed))
+                    .buttonStyle(SidebarRowStyle(isSelected: isSelected))
                     .overlay(alignment: .trailing) {
                         InkIconButton(kind: .more, label: "actions", color: .inkeptGraphite, size: 18) {
                             manageSubject = subject
@@ -243,11 +250,8 @@ struct LibraryView: View {
                 }
             }
         } else {
-            LazyVStack(spacing: 0) {
-                ForEach(Array(subjects.enumerated()), id: \.element.id) { index, subject in
-                    if index > 0 {
-                        InkDivider(seed: subject.id.inkSeed)
-                    }
+            LazyVStack(spacing: 9) {
+                ForEach(subjects, id: \.id) { subject in
                     HStack(spacing: 0) {
                         NavigationLink {
                             SubjectDetailView(subject: subject)
@@ -264,8 +268,10 @@ struct LibraryView: View {
                         InkIconButton(kind: .more, label: "actions", color: .inkeptGraphite, size: 20) {
                             manageSubject = subject
                         }
-                        .padding(.trailing, -10)
+                        .padding(.trailing, 2)
                     }
+                    .padding(.leading, 14)
+                    .background { PaperPanel(cornerRadius: 14) }
                 }
             }
         }
@@ -318,7 +324,7 @@ struct LibraryView: View {
     }
 
     private var activeSession: StudySessionRecord? {
-        sessions.filter(\.isActive).max { $0.updatedAt < $1.updatedAt }
+        sessions.lazy.filter(\.isActive).max { $0.updatedAt < $1.updatedAt }
     }
 
     private var subjectActions: [HandmadeDialogAction] {

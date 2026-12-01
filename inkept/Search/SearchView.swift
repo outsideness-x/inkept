@@ -17,7 +17,8 @@ struct SearchView: View {
                     #endif
                     .autocorrectionDisabled()
                     .submitLabel(.search)
-                    .font(InkeptTypography.display(24, relativeTo: .title3))
+                    .textFieldStyle(.plain)
+                    .font(InkeptTypography.control)
                     .foregroundStyle(Color.inkeptInk)
                     .tint(.inkeptAccent)
                     .focused($focused)
@@ -28,14 +29,10 @@ struct SearchView: View {
                     .padding(.trailing, -12)
                 }
             }
-            .frame(minHeight: 44)
-            .padding(.vertical, 4)
-            .overlay(alignment: .bottom) {
-                InkLine(seed: 64, pen: .fine)
-                    .fill(Color.inkeptInk.opacity(0.55))
-                    .allowsHitTesting(false)
-                    .frame(height: 6)
-                    .offset(y: 2)
+            .frame(minHeight: 52)
+            .padding(.horizontal, 15)
+            .background {
+                PaperPanel(cornerRadius: 15, wash: focused ? Color.inkeptAccent.opacity(0.035) : nil)
             }
             .padding(.horizontal, 24)
             .padding(.top, 6)
@@ -43,12 +40,13 @@ struct SearchView: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    let matches = results
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         HandwrittenText("search.prompt")
                             .font(InkeptTypography.body)
                             .foregroundStyle(Color.inkeptGraphite)
                             .padding(.top, 22)
-                    } else if results.isEmpty {
+                    } else if matches.isEmpty {
                         VStack(spacing: 18) {
                             StackedCardsDoodle(width: 70)
                             HandwrittenText("search.empty")
@@ -58,11 +56,11 @@ struct SearchView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 56)
                     } else {
-                        HandwrittenText("count.cards \(results.count)")
-                            .font(InkeptTypography.note)
+                        Text("count.cards \(matches.count)")
+                            .font(.subheadline)
                             .foregroundStyle(Color.inkeptGraphite)
                             .padding(.top, 16)
-                        ForEach(results, id: \.id) { card in
+                        ForEach(matches, id: \.id) { card in
                             NavigationLink {
                                 CardDetailView(card: card)
                             } label: {

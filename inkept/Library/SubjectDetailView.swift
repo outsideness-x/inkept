@@ -109,11 +109,8 @@ struct SubjectDetailView: View {
     }
 
     private var deckList: some View {
-        LazyVStack(spacing: 0) {
-            ForEach(Array(subject.orderedDecks.enumerated()), id: \.element.id) { index, deck in
-                if index > 0 {
-                    InkDivider(seed: deck.id.inkSeed)
-                }
+        LazyVStack(spacing: 9) {
+            ForEach(subject.orderedDecks, id: \.id) { deck in
                 HStack(spacing: 0) {
                     NavigationLink {
                         DeckDetailView(deck: deck)
@@ -129,8 +126,10 @@ struct SubjectDetailView: View {
                     InkIconButton(kind: .more, label: "actions", color: .inkeptGraphite, size: 20) {
                         manageDeck = deck
                     }
-                    .padding(.trailing, -10)
+                    .padding(.trailing, 2)
                 }
+                .padding(.leading, 14)
+                .background { PaperPanel(cornerRadius: 14) }
                 .inkeptContextMenu(deckActions(for: deck))
             }
         }

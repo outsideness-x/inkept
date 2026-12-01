@@ -16,36 +16,56 @@ struct LibraryRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: compact ? 8 : 14) {
-            if case .subject(let chosen) = icon {
-                SubjectIconSlot(icon: chosen, fallback: .card, size: compact ? 26 : 38)
+        HStack(alignment: .center, spacing: compact ? 9 : 12) {
+            let size: CGFloat = compact ? 34 : 48
+            Group {
+                switch icon {
+                case .subject(let chosen):
+                    SubjectIconSlot(icon: chosen, fallback: .card, size: compact ? 26 : 36)
+                case .none:
+                    StackedCardsDoodle(width: compact ? 24 : 32)
+                }
             }
-            VStack(alignment: .leading, spacing: compact ? 2 : 5) {
+            .frame(width: size, height: size)
+            .background(Color.inkeptInk.opacity(0.045), in: RoundedRectangle(cornerRadius: compact ? 9 : 11))
+
+            VStack(alignment: .leading, spacing: compact ? 4 : 6) {
                 HandwrittenText(verbatim: title, weight: 0.3)
-                    .font(compact ? InkeptTypography.display(23, relativeTo: .title3) : InkeptTypography.rowTitle)
+                    .font(compact ? InkeptTypography.control : InkeptTypography.rowTitle)
                     .foregroundStyle(Color.inkeptInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                HStack(spacing: 8) {
-                    if dueCount > 0 {
-                        HandwrittenText("count.due \(dueCount)")
-                            .foregroundStyle(Color.inkeptAccent)
-                        HandwrittenText(verbatim: "·")
-                            .foregroundStyle(Color.inkeptGraphite)
-                            .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 7) {
+                        total.fixedSize(horizontal: true, vertical: false)
+                        if dueCount > 0 { due.fixedSize(horizontal: true, vertical: false) }
                     }
-                    HandwrittenText("count.cards \(totalCount)")
-                        .foregroundStyle(Color.inkeptGraphite)
+                    VStack(alignment: .leading, spacing: 4) {
+                        total
+                        if dueCount > 0 { due }
+                    }
                 }
-                .font(compact ? InkeptTypography.caption : InkeptTypography.note)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(.caption)
+                .monospacedDigit()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, compact ? 11 : 16)
+        .padding(.vertical, compact ? 9 : 13)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var total: some View {
+        Text("count.cards \(totalCount)")
+            .foregroundStyle(Color.inkeptGraphite)
+    }
+
+    private var due: some View {
+        Text("count.due \(dueCount)")
+            .foregroundStyle(Color.inkeptAccent)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Color.inkeptAccent.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -69,14 +89,12 @@ private struct InkRowBody: View {
     }
 }
 
-/// A row in the sidebar. The chosen one is lifted off the page as a small index card;
-/// under the pointer a row gets a faint pencil wash.
+/// A row in the sidebar. Selection and hover leave a wash on the paper.
 struct SidebarRowStyle: ButtonStyle {
     var isSelected: Bool
-    var seed: Int
 
     func makeBody(configuration: Configuration) -> some View {
-        SidebarRowBody(configuration: configuration, isSelected: isSelected, seed: seed)
+        SidebarRowBody(configuration: configuration, isSelected: isSelected)
     }
 }
 
@@ -84,35 +102,28 @@ private struct SidebarRowBody: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let configuration: ButtonStyleConfiguration
     let isSelected: Bool
-    let seed: Int
     @State private var isHovered = false
 
     var body: some View {
         configuration.label
             .background {
-                ZStack {
-                    if isSelected {
-                        InkHatch(seed: seed ^ 0x51, spacing: 4)
-                            .fill(Color.inkeptAccent.opacity(0.5))
-                            .clipShape(InkPatch(seed: seed ^ 0x52, cornerRadius: 12))
-                            .offset(x: 3, y: 4)
-                        InkBox(
-                            seed: seed,
-                            cornerRadius: 12,
-                            fill: .inkeptCardPaper,
-                            outline: .inkeptInk,
-                            pen: .fine,
-                            registration: CGSize(width: 0.8, height: 1.1)
-                        )
-                    } else if isHovered || configuration.isPressed {
-                        InkPatch(seed: seed ^ 0x53, cornerRadius: 12)
-                            .fill(Color.inkeptInk.opacity(configuration.isPressed ? 0.08 : 0.045))
-                    }
+                if isSelected {
+                    PaperPanel(cornerRadius: 12, wash: Color.inkeptAccent.opacity(0.09))
+                } else if isHovered || configuration.isPressed {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.inkeptInk.opacity(configuration.isPressed ? 0.08 : 0.045))
+                        .allowsHitTesting(false)
                 }
-                .allowsHitTesting(false)
-                .transition(.opacity)
             }
-            .padding(.trailing, isSelected ? 3 : 0)
+            .overlay(alignment: .leading) {
+                if isSelected {
+                    Capsule().fill(Color.inkeptAccent)
+                        .frame(width: 2, height: 16)
+                        .padding(.leading, 5)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
             .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.3), value: isSelected)
             .animation(.easeOut(duration: 0.12), value: isHovered)

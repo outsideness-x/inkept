@@ -330,7 +330,7 @@ struct NotesSidebar: View {
             .padding(.trailing, 12)
             .padding(.vertical, 7)
         }
-        .buttonStyle(SidebarRowStyle(isSelected: isSelected, seed: path.inkSeed ^ 0x5A))
+        .buttonStyle(SidebarRowStyle(isSelected: isSelected))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

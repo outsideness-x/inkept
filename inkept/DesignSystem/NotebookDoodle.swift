@@ -57,26 +57,22 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The bottom of the iPhone screen: two words and their drawings; the one you're on is underlined in red pencil.
+/// The two sections of the app, kept in reach on iPhone.
 struct InkeptTabBar: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selection: AppSection
 
     var body: some View {
-        VStack(spacing: 0) {
-            InkLine(seed: 7_210, pen: .hairline)
-                .fill(Color.inkeptInk.opacity(0.22))
-                .allowsHitTesting(false)
-                .frame(height: 6)
-                .padding(.horizontal, 14)
-            HStack(spacing: 0) {
-                ForEach(AppSection.allCases) { section in
-                    item(section)
-                }
+        HStack(spacing: 4) {
+            ForEach(AppSection.allCases) { section in
+                item(section)
             }
-            .padding(.top, 2)
         }
-        .background(alignment: .bottom) { PaperBackground() }
+        .padding(4)
+        .background { PaperPanel(cornerRadius: 19) }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 3)
+        .inkeptReadableWidth(600)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
@@ -85,39 +81,81 @@ struct InkeptTabBar: View {
         return Button {
             selection = section
         } label: {
-            VStack(spacing: 3) {
+            HStack(spacing: 8) {
                 Group {
                     switch section {
                     case .cards:
                         StackedCardsDoodle(
                             ink: chosen ? .inkeptInk : .inkeptGraphite,
                             accent: chosen ? .inkeptAccent : .inkeptGraphite,
-                            width: 30
+                            width: 27
                         )
                     case .notes:
                         NotebookDoodle(
                             ink: chosen ? .inkeptInk : .inkeptGraphite,
                             accent: chosen ? .inkeptAccent : .inkeptGraphite,
-                            width: 21
+                            width: 19
                         )
                     }
                 }
-                .frame(height: 25)
-                HandwrittenText(section.title, weight: chosen ? 0.4 : 0)
-                    .font(InkeptTypography.display(15, relativeTo: .caption))
+                .frame(width: 29, height: 24)
+                Text(section.title)
+                    .font(InkeptTypography.display(19, relativeTo: .body))
                     .foregroundStyle(chosen ? Color.inkeptInk : Color.inkeptGraphite)
-                InkUnderline(seed: section == .cards ? 7_221 : 7_222, pen: .fine, progress: chosen ? 1 : 0)
-                    .fill(Color.inkeptAccent)
-                    .allowsHitTesting(false)
-                    .frame(width: 34, height: 5)
-                    .animation(reduceMotion ? nil : .easeOut(duration: chosen ? 0.3 : 0.1), value: chosen)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background {
+                if chosen {
+                    let shape = RoundedRectangle(cornerRadius: 15)
+                    shape.fill(Color.inkeptAccent.opacity(0.12))
+                        .overlay { shape.strokeBorder(Color.inkeptAccent.opacity(0.34), lineWidth: 1) }
+                        .allowsHitTesting(false)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(InkPressStyle())
         .accessibilityLabel(Text(section.title))
-        .accessibilityAddTraits(chosen ? [.isSelected, .isButton] : .isButton)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+struct InkeptWordmark: View {
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: compact ? 4 : 7) {
+            ForgetMeNot(colors: .inkept, size: compact ? 37 : 46, lineWeight: 1.65)
+                .background(InkPencil.sky.color.opacity(0.13), in: Circle())
+            HandwrittenText("inkept", weight: 0.75)
+                .font(compact ? InkeptTypography.display(38, relativeTo: .largeTitle) : InkeptTypography.wordmark)
+                .foregroundStyle(Color.inkeptInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// The label of a header action, with a circular outline inside its touch target.
+struct InkToolbarIcon: View {
+    let kind: InkIconKind
+    var isSelected = false
+
+    var body: some View {
+        let shape = Circle()
+        InkIcon(kind: kind, color: isSelected ? .inkeptAccent : .inkeptInk, size: 20)
+            .frame(width: 36, height: 36)
+            .background {
+                shape.fill(isSelected ? Color.inkeptAccent.opacity(0.1) : .inkeptCardPaper)
+                    .overlay { shape.strokeBorder((isSelected ? Color.inkeptAccent : .inkeptInk).opacity(0.2), lineWidth: 1) }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -130,22 +168,25 @@ struct SidebarHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 0) {
-                HandwrittenText("inkept", weight: 1)
-                    .font(InkeptTypography.display(38, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.inkeptInk)
-                    .accessibilityAddTraits(.isHeader)
-                    .inkWritesOn(duration: 0.55)
-                Spacer()
-                InkIconButton(kind: .search, label: "search", color: searchSelected && !appState.showsSettings ? .inkeptAccent : .inkeptInk, size: 22) {
+            HStack(alignment: .center, spacing: 1) {
+                InkeptWordmark(compact: true)
+                Spacer(minLength: 4)
+                Button {
                     appState.showsSettings = false
                     onSearch()
+                } label: {
+                    InkToolbarIcon(kind: .search, isSelected: searchSelected && !appState.showsSettings)
                 }
-                InkIconButton(kind: .settings, label: "settings", color: appState.showsSettings ? .inkeptAccent : .inkeptInk, size: 23) {
+                .buttonStyle(InkPressStyle())
+                .accessibilityLabel(Text("search"))
+                Button {
                     withAnimation(.easeOut(duration: 0.18)) { appState.showsSettings.toggle() }
+                } label: {
+                    InkToolbarIcon(kind: .settings, isSelected: appState.showsSettings)
                 }
+                .buttonStyle(InkPressStyle())
+                .accessibilityLabel(Text("settings"))
             }
-            .padding(.trailing, -10)
 
             InkChoiceRow(
                 selection: Binding(

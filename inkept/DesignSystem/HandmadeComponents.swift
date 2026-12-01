@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// A framed piece of paper for a group of rows or controls.
+struct PaperPanel: View {
+    var cornerRadius: CGFloat = 18
+    var wash: Color? = nil
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        shape.fill(Color.inkeptCardPaper)
+            .overlay {
+                if let wash { shape.fill(wash) }
+            }
+            .overlay { shape.strokeBorder(Color.inkeptInk.opacity(0.14), lineWidth: 1) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// A page title written on, with a red swash under it, and the subject's icon in front of it if it has one.
 struct ScreenTitle: View {
     let title: String
@@ -88,8 +105,10 @@ struct QuietEmptyState: View {
     let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 26) {
-            StackedCardsDoodle(width: 92)
+        VStack(spacing: 18) {
+            StackedCardsDoodle(width: 85)
+                .frame(width: 105, height: 105)
+                .background(InkPencil.sky.color.opacity(0.13), in: Circle())
             HandwrittenText(title)
                 .font(InkeptTypography.sectionTitle)
                 .foregroundStyle(Color.inkeptInk)
@@ -99,9 +118,10 @@ struct QuietEmptyState: View {
             }
             .buttonStyle(InkButtonStyle(kind: .secondary, seed: 17))
         }
-        .inkWritesOn(duration: 0.8)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 48)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 24)
+        .background { PaperPanel(wash: InkPencil.sky.color.opacity(0.04)) }
     }
 }
 
