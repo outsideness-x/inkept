@@ -11,28 +11,39 @@ struct StudyCompletionView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
-            VStack(spacing: 22) {
-                StackedCardsDoodle(width: 84)
-                HStack(alignment: .center, spacing: 6) {
-                    HandwrittenText("done.", weight: 1)
-                        .font(InkeptTypography.display(54, relativeTo: .largeTitle))
-                        .foregroundStyle(Color.inkeptInk)
-                        .accessibilityAddTraits(.isHeader)
-                    InkTick(seed: 91, pen: .marker, progress: tick)
-                        .fill(Color.inkeptAccent)
-                        .frame(width: 46, height: 42)
-                        .offset(y: -8)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+            GeometryReader { proxy in
+                ScrollView {
+                    FlashcardSurface(seed: 90, accent: InkPencil.teal.color) {
+                        VStack(spacing: 18) {
+                            StackedCardsDoodle(accent: InkPencil.teal.color, width: 90)
+                                .padding(12)
+                                .background(InkPencil.teal.color.opacity(0.1), in: Circle())
+                                .overlay(alignment: .bottomTrailing) {
+                                    InkTick(seed: 91, pen: .marker, progress: tick)
+                                        .fill(Color.inkeptAccent)
+                                        .frame(width: 46, height: 42)
+                                        .rotationEffect(.degrees(-8))
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                            HandwrittenText("done.", weight: 1)
+                                .font(InkeptTypography.display(49, relativeTo: .largeTitle))
+                                .foregroundStyle(Color.inkeptInk)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(verbatim: summary)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.inkeptGraphite)
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                    }
+                    .frame(maxWidth: 410)
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
-                HandwrittenText(verbatim: summary)
-                    .font(InkeptTypography.body)
-                    .foregroundStyle(Color.inkeptGraphite)
-                    .multilineTextAlignment(.center)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .inkWritesOn(duration: 0.7)
-            Spacer()
             VStack(spacing: 6) {
                 Button(action: finish) {
                     HandwrittenText("study.backLibrary", weight: 0.5)
@@ -53,7 +64,7 @@ struct StudyCompletionView: View {
             if reduceMotion {
                 tick = 1
             } else {
-                withAnimation(.easeOut(duration: 0.35).delay(0.75)) { tick = 1 }
+                withAnimation(.easeOut(duration: 0.38).delay(0.18)) { tick = 1 }
             }
         }
     }

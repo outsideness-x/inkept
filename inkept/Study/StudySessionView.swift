@@ -5,6 +5,7 @@ struct StudySessionView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query private var cards: [Flashcard]
     @AppStorage("desiredRetention") private var desiredRetention = 0.90
     @AppStorage("didShowRatingHelp") private var didShowRatingHelp = false
@@ -56,19 +57,7 @@ struct StudySessionView: View {
     // MARK: - Header
 
     private var header: some View {
-        ZStack {
-            if session.isActive, currentCard != nil {
-                VStack(spacing: 2) {
-                    HandwrittenText(verbatim: "\(position)/\(total)")
-                        .font(InkeptTypography.control)
-                        .foregroundStyle(Color.inkeptInk)
-                        .contentTransition(.numericText())
-                    StudyProgressLine(fraction: progress)
-                        .frame(width: 96, height: 8)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("study.progress \(position) \(total)"))
-            }
+        VStack(spacing: 4) {
             HStack {
                 Button { appState.presentedSession = nil } label: {
                     HandwrittenText("close")
@@ -88,9 +77,22 @@ struct StudySessionView: View {
                     .transition(.opacity)
                 }
             }
+            if session.isActive, currentCard != nil {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("study.progress \(position) \(total)")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.inkeptGraphite)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    StudyProgressLine(fraction: progress)
+                        .frame(height: 4)
+                }
+                .padding(.horizontal, 10)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.top, 6)
+        .inkeptReadableWidth(620)
     }
 
     // MARK: - Card
@@ -98,13 +100,14 @@ struct StudySessionView: View {
     private func study(_ card: Flashcard) -> some View {
         VStack(spacing: 0) {
             GeometryReader { proxy in
-                let cardHeight = min(max(proxy.size.height * 0.64, 260), 560)
+                let cardHeight = min(max(proxy.size.height * 0.69, 248), 540)
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
                         HandwrittenText(verbatim: card.deckContext)
                             .font(InkeptTypography.note)
                             .foregroundStyle(Color.inkeptGraphite)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .padding(.leading, 4)
                         studyCard(card, height: cardHeight)
                     }
                     .padding(.horizontal, 22)
@@ -127,38 +130,35 @@ struct StudySessionView: View {
     }
 
     private func studyCard(_ card: Flashcard, height: CGFloat) -> some View {
-        let header: CGFloat = 52
-        let footer: CGFloat = 40
+        let accent = showingBack ? InkPencil.blue.color : Color.inkeptAccent
         let padding = FlashcardSurfaceStyle.study.padding
-        let contentHeight = max(height - header - footer - padding.top - padding.bottom, 80)
-        return FlashcardSurface(seed: card.id.inkSeed &+ (showingBack ? 1 : 0), style: .study) {
-            CardContentView(
-                markdown: showingBack ? card.backMarkdown : card.frontMarkdown,
-                context: .study
-            )
-            .opacity(showingBack ? answerInk : 1)
-            .blur(radius: showingBack ? (1 - answerInk) * 5 : 0)
-            .offset(y: showingBack ? (1 - answerInk) * 4 : 0)
-            .frame(maxWidth: .infinity, minHeight: contentHeight, alignment: .leading)
-            .padding(.top, header)
-            .padding(.bottom, footer)
-            .overlay(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    FlashcardSideLabel(title: showingBack ? "card.back" : "card.front")
-                    IndexRule(seed: card.id.inkSeed ^ (showingBack ? 0x21 : 0x11))
+        return FlashcardSurface(seed: card.id.inkSeed, style: .study, accent: accent) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    FlashcardSideLabel(title: showingBack ? "card.back" : "card.front", accent: accent)
+                    InkLine(seed: card.id.inkSeed ^ 0x11, pen: .hairline)
+                        .ink(accent.opacity(0.65))
+                        .frame(height: 4)
+                        .accessibilityHidden(true)
                 }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if revealed {
-                    HStack(spacing: 7) {
-                        InkIcon(kind: .flip, color: .inkeptGraphite, size: 17)
-                        HandwrittenText("study.tapFlip")
-                            .font(InkeptTypography.caption)
-                            .foregroundStyle(Color.inkeptGraphite)
-                    }
-                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                CardContentView(
+                    markdown: showingBack ? card.backMarkdown : card.frontMarkdown,
+                    context: .study
+                )
+                .opacity(showingBack ? answerInk : 1)
+                .offset(y: showingBack && !reduceMotion ? (1 - answerInk) * 4 : 0)
+                Spacer(minLength: 0)
+                HStack(spacing: 7) {
+                    Spacer(minLength: 0)
+                    InkIcon(kind: .flip, color: .inkeptGraphite, size: 17)
+                    HandwrittenText(revealed ? "study.tapFlip" : "study.tapReveal")
+                        .font(InkeptTypography.caption)
+                        .foregroundStyle(Color.inkeptGraphite)
                 }
+                .accessibilityHidden(true)
             }
+            .frame(minHeight: max(height - padding.top - padding.bottom, 100))
         }
         .rotation3DEffect(.degrees(turn), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .contentShape(Rectangle())
@@ -217,16 +217,16 @@ struct StudySessionView: View {
                 .padding(.trailing, -8)
             }
             .padding(.leading, 6)
-            HStack(spacing: 8) {
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+            LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(StudyRating.allCases) { rating in
-                    if let candidate = candidates[rating] {
-                        RatingButton(
-                            rating: rating,
-                            interval: InkeptFormatters.interval(from: reviewTime, to: candidate.schedule.due)
-                        ) {
-                            grade(rating, candidate: candidate, card: card)
-                        }
+                    // Measure the ratings before reveal so that the card holds its position during the flip.
+                    let candidate = candidates[rating]
+                    let interval = candidate.map { InkeptFormatters.interval(from: reviewTime, to: $0.schedule.due) }
+                    RatingButton(rating: rating, interval: interval ?? " ") {
+                        if let candidate { grade(rating, candidate: candidate, card: card) }
                     }
+                    .disabled(candidate == nil)
                 }
             }
         }
@@ -382,24 +382,22 @@ struct StudySessionView: View {
     }
 }
 
-/// How far through the session you are: a pencil line with red pencil over the part you've done.
+/// How far through the session you are.
 struct StudyProgressLine: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fraction: Double
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                InkLine(seed: 2_701, pen: .hairline)
-                    .fill(Color.inkeptGraphite.opacity(0.7))
-                InkLine(seed: 2_702, pen: .bold)
+                Capsule()
+                    .fill(Color.inkeptInk.opacity(0.12))
+                Capsule()
                     .fill(Color.inkeptAccent)
-                    .mask(alignment: .leading) {
-                        Rectangle()
-                            .frame(width: proxy.size.width * min(max(fraction, 0), 1))
-                    }
+                    .frame(width: proxy.size.width * min(max(fraction, 0), 1))
             }
         }
-        .animation(.easeOut(duration: 0.35), value: fraction)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: fraction)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

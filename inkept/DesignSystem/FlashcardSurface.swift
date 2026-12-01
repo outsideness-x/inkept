@@ -39,20 +39,22 @@ enum FlashcardSurfaceStyle {
     }
 }
 
-/// An index card: paper, a pen outline, and a hatched card underneath. The card is solid to the touch,
-/// as paper is, by a plain rounded rectangle rather than by its ink.
+/// An index card with its paper edges visible underneath.
 struct FlashcardSurface<Content: View>: View {
     let seed: Int
     let style: FlashcardSurfaceStyle
+    let accent: Color
     private let content: Content
 
     init(
         seed: Int,
         style: FlashcardSurfaceStyle = .regular,
+        accent: Color = .inkeptAccent,
         @ViewBuilder content: () -> Content
     ) {
         self.seed = seed
         self.style = style
+        self.accent = accent
         self.content = content()
     }
 
@@ -61,35 +63,51 @@ struct FlashcardSurface<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(style.padding)
             .background {
-                ZStack {
-                    InkHatch(seed: seed ^ 0x3C1, spacing: style == .compact ? 4 : 4.6)
-                        .fill(Color.inkeptAccent.opacity(style == .compact ? 0.55 : 0.45))
-                        .clipShape(InkPatch(seed: seed ^ 0x3C2, cornerRadius: style.cornerRadius))
-                        .offset(style.underneath)
-                    InkBox(
-                        seed: seed,
-                        cornerRadius: style.cornerRadius,
-                        fill: .inkeptCardPaper,
-                        outline: .inkeptInk,
-                        pen: style.pen,
-                        registration: CGSize(width: 0.8, height: 1.1)
-                    )
-                }
-                .allowsHitTesting(false)
+                paper.allowsHitTesting(false)
             }
             .contentShape(RoundedRectangle(cornerRadius: style.cornerRadius))
             .padding(.trailing, style.underneath.width)
             .padding(.bottom, style.underneath.height)
+    }
+
+    @ViewBuilder
+    private var paper: some View {
+        let shape = RoundedRectangle(cornerRadius: style.cornerRadius)
+        if style == .export {
+            ZStack {
+                InkHatch(seed: seed ^ 0x3C1, spacing: 4.6)
+                    .fill(Color.inkeptAccent.opacity(0.45))
+                    .clipShape(InkPatch(seed: seed ^ 0x3C2, cornerRadius: style.cornerRadius))
+                    .offset(style.underneath)
+                InkBox(seed: seed, cornerRadius: style.cornerRadius, registration: CGSize(width: 0.8, height: 1.1))
+            }
+        } else {
+            ZStack {
+                shape.fill(Color.inkeptCardPaper)
+                    .overlay { shape.fill(accent.opacity(0.22)) }
+                    .overlay { shape.strokeBorder(accent.opacity(0.5), lineWidth: 1) }
+                    .offset(style.underneath)
+                if style == .study {
+                    shape.fill(Color.inkeptCardPaper)
+                        .overlay { shape.strokeBorder(Color.inkeptInk.opacity(0.22), lineWidth: 1) }
+                        .offset(x: style.underneath.width * 0.45, y: style.underneath.height * 0.5)
+                }
+                shape.fill(Color.inkeptCardPaper)
+                InkRoundedRect(seed: seed, cornerRadius: style.cornerRadius, pen: style.pen)
+                    .fill(Color.inkeptInk.opacity(style == .compact ? 0.5 : 0.88))
+            }
+        }
     }
 }
 
 /// The small pencil label in the corner of a card.
 struct FlashcardSideLabel: View {
     let title: LocalizedStringKey
+    var accent: Color = .inkeptGraphite
 
     var body: some View {
         HandwrittenText(title)
             .font(InkeptTypography.note)
-            .foregroundStyle(Color.inkeptGraphite)
+            .foregroundStyle(accent)
     }
 }

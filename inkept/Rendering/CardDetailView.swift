@@ -24,11 +24,14 @@ struct CardDetailView: View {
                     FlashcardSurface(seed: card.id.inkSeed) {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .firstTextBaseline) {
-                                FlashcardSideLabel(title: "card.front")
-                                Spacer()
-                                HandwrittenText(verbatim: InkeptFormatters.dueStatus(for: card))
-                                    .font(InkeptTypography.note)
+                                FlashcardSideLabel(title: "card.front", accent: .inkeptAccent)
+                                Spacer(minLength: 8)
+                                Text(verbatim: InkeptFormatters.dueStatus(for: card))
+                                    .font(.caption.weight(.medium))
                                     .foregroundStyle(isDue ? Color.inkeptAccent : Color.inkeptGraphite)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(isDue ? Color.inkeptAccent.opacity(0.1) : .inkeptSurface, in: RoundedRectangle(cornerRadius: 6))
                             }
                             IndexRule(seed: card.id.inkSeed ^ 0x11)
                                 .padding(.top, 4)
@@ -40,13 +43,13 @@ struct CardDetailView: View {
                                 .frame(height: 6)
                                 .padding(.vertical, 18)
                                 .accessibilityHidden(true)
-                            FlashcardSideLabel(title: "card.back")
+                            FlashcardSideLabel(title: "card.back", accent: InkPencil.blue.color)
                                 .padding(.bottom, 10)
                             CardContentView(markdown: card.backMarkdown)
                         }
                     }
-                    HandwrittenText(verbatim: history)
-                        .font(InkeptTypography.note)
+                    Text(verbatim: history)
+                        .font(.subheadline)
                         .foregroundStyle(Color.inkeptGraphite)
                         .padding(.horizontal, 4)
                     if let notePath = card.sourceNotePath {
@@ -58,9 +61,14 @@ struct CardDetailView: View {
                                 HandwrittenText(verbatim: VaultPath.title(ofNoteNamed: VaultPath.name(of: notePath)))
                                     .foregroundStyle(Color.inkeptAccent)
                                     .lineLimit(1)
+                                Spacer(minLength: 0)
                                 InkIcon(kind: .forward, color: .inkeptAccent, size: 15)
                             }
                             .font(InkeptTypography.note)
+                            .frame(minHeight: 48)
+                            .padding(.horizontal, 12)
+                            .contentShape(Rectangle())
+                            .background { PaperPanel(cornerRadius: 12) }
                         }
                         .buttonStyle(InkPressStyle())
                         .padding(.horizontal, 4)

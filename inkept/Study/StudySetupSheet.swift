@@ -31,6 +31,8 @@ struct StudySetupSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: [SortDescriptor(\SubjectModel.manualSortOrder), SortDescriptor(\SubjectModel.createdAt)])
     private var subjects: [SubjectModel]
     @Query private var cards: [Flashcard]
@@ -63,6 +65,9 @@ struct StudySetupSheet: View {
                 VStack(alignment: .leading, spacing: 0) {
                     sectionTitle("study.what")
                     scopePicker
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 3)
+                        .background { PaperPanel(cornerRadius: 14) }
                         .padding(.top, 8)
                     sectionTitle("study.howMany")
                         .padding(.top, 30)
@@ -127,8 +132,8 @@ struct StudySetupSheet: View {
                     }
                 }
                 Spacer()
-                HandwrittenText("count.cards \(deck.allCards.count)")
-                    .font(InkeptTypography.note)
+                Text("count.cards \(deck.allCards.count)")
+                    .font(.caption)
                     .foregroundStyle(Color.inkeptGraphite)
             }
             .padding(.vertical, 10)
@@ -137,7 +142,7 @@ struct StudySetupSheet: View {
             VStack(spacing: 0) {
                 ForEach(Array(subjects.enumerated()), id: \.element.id) { index, subject in
                     if index > 0 {
-                        InkDivider(seed: subject.id.inkSeed ^ 0x55)
+                        Divider().padding(.leading, 40)
                     }
                     subjectToggle(subject)
                 }
@@ -165,8 +170,9 @@ struct StudySetupSheet: View {
                     .foregroundStyle(isOn ? Color.inkeptInk : Color.inkeptGraphite)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                HandwrittenText("count.cards \(subject.cards.count)")
-                    .font(InkeptTypography.note)
+                Text("count.cards \(subject.cards.count)")
+                    .font(.caption)
+                    .monospacedDigit()
                     .foregroundStyle(Color.inkeptGraphite)
             }
             .frame(minHeight: 52)
@@ -180,22 +186,33 @@ struct StudySetupSheet: View {
     // MARK: - Count
 
     private var countPicker: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
-            ForEach(Array(CountChoice.allCases.enumerated()), id: \.element.id) { index, choice in
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 2 : 3)
+        return LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(CountChoice.allCases) { choice in
                 let chosen = countChoice == choice
                 Button {
                     countChoice = choice
                 } label: {
-                    HandwrittenText(text: choice.title)
+                    choice.title
                         .font(InkeptTypography.control)
                         .foregroundStyle(chosen ? Color.inkeptInk : Color.inkeptGraphite)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .inkCircled(chosen, seed: 310 + index * 19, inset: CGSize(width: -14, height: -6))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 5)
                         .frame(maxWidth: .infinity, minHeight: 48)
+                        .background {
+                            PaperPanel(cornerRadius: 11, wash: chosen ? Color.inkeptAccent.opacity(0.11) : nil)
+                        }
+                        .overlay {
+                            if chosen {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .strokeBorder(Color.inkeptAccent.opacity(0.45), lineWidth: 1)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(InkPressStyle())
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
@@ -267,14 +284,14 @@ struct StudySetupSheet: View {
                     HandwrittenText("study.inSession")
                         .font(InkeptTypography.control)
                         .foregroundStyle(Color.inkeptInk)
-                    HandwrittenText("study.availability \(availability.availableNow) \(availability.scheduledLater)")
-                        .font(InkeptTypography.note)
+                    Text("study.availability \(availability.availableNow) \(availability.scheduledLater)")
+                        .font(.subheadline)
                         .foregroundStyle(Color.inkeptGraphite)
                 }
                 Spacer(minLength: 0)
             }
         }
-        .animation(.snappy, value: selected)
+        .animation(reduceMotion ? nil : .snappy, value: selected)
         .accessibilityElement(children: .combine)
     }
 

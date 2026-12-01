@@ -8,20 +8,24 @@ struct RatingButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 HandwrittenText(LocalizedStringKey(rating.titleKey))
                     .font(InkeptTypography.control)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                HandwrittenText(verbatim: interval)
-                    .font(InkeptTypography.caption)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.75)
+                Text(verbatim: interval)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(Color.inkeptGraphite)
+                    .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(rating == .again ? Color.inkeptAccent : Color.inkeptInk)
-            .frame(maxWidth: .infinity, minHeight: 62)
             .padding(.horizontal, 4)
+            .padding(.top, 14)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, minHeight: 66)
         }
         .buttonStyle(RatingButtonStyle(rating: rating))
         .overlay(alignment: .topTrailing) {
@@ -46,24 +50,33 @@ private struct RatingButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
-        let seed = 2_300 + rating.rawValue * 23
+        let shape = RoundedRectangle(cornerRadius: 13)
         configuration.label
             .background {
-                InkBox(
-                    seed: pressed ? seed &+ 1 : seed,
-                    cornerRadius: 14,
-                    fill: pressed ? tint.opacity(0.12) : .inkeptCardPaper,
-                    outline: rating == .again ? .inkeptAccent : .inkeptInk,
-                    pen: .fine,
-                    registration: pressed ? .zero : CGSize(width: 1.2, height: 1.8)
-                )
+                shape.fill(Color.inkeptCardPaper)
+                    .overlay { shape.fill(tint.opacity(pressed ? 0.22 : 0.09)) }
+                    .overlay { shape.strokeBorder(tint.opacity(0.54), lineWidth: 1) }
+                    .allowsHitTesting(false)
             }
-            .scaleEffect(pressed && !reduceMotion ? 0.95 : 1)
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(tint)
+                    .frame(width: 19, height: 2)
+                    .padding(.top, 7)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
             .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0.45), value: pressed)
-            .contentShape(Rectangle())
+            .contentShape(shape)
     }
 
     private var tint: Color {
-        rating == .again ? .inkeptAccent : .inkeptInk
+        switch rating {
+        case .again: .inkeptAccent
+        case .hard: InkPencil.brown.color
+        case .good: InkPencil.teal.color
+        case .easy: InkPencil.blue.color
+        }
     }
 }
